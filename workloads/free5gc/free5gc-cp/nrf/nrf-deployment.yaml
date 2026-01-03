@@ -1,12 +1,14 @@
----
 apiVersion: apps/v1
 kind: Deployment
-metadata:
+metadata: # kpt-merge: /free5gc-nrf
   name: free5gc-nrf
   labels:
-    app.kubernetes.io/version: "v3.1.1"
+    app.kubernetes.io/version: v3.1.1
     project: free5gc
     nf: nrf
+  annotations:
+    internal.kpt.dev/upstream-identifier: apps|Deployment|default|free5gc-nrf
+  namespace: free5gc-cp-update-all
 spec:
   replicas: 1
   selector:
@@ -25,40 +27,45 @@ spec:
         env:
         - name: DEPENDENCIES
           value: mongodb:27017
-        command: ["sh", "-c", "until nc -z $DEPENDENCIES; do echo waiting for the MongoDB; sleep 2; done;"]
+        command:
+        - sh
+        - -c
+        - until nc -z $DEPENDENCIES; do echo waiting for the MongoDB; sleep 2; done;
       containers:
       - name: nrf
-        image: towards5gs/free5gc-nrf:v3.1.1
+        image: free5gc/nrf:v4.1.0
         imagePullPolicy: IfNotPresent
-        securityContext:
-            {}
+        securityContext: {}
         ports:
         - containerPort: 8000
-        command: ["./nrf"]
-        args: ["-c", "../config/nrfcfg.yaml"]
-        env: 
-          - name: DB_URI
-            value: mongodb://mongodb/free5gc
-          - name: GIN_MODE
-            value: release
+        command:
+        - ./nrf
+        args:
+        - -c
+        - ./config/nrfcfg.yaml
+        env:
+        - name: DB_URI
+          value: mongodb://mongodb/free5gc
+        - name: GIN_MODE
+          value: release
         volumeMounts:
         - mountPath: /free5gc/config/
           name: nrf-volume
         resources:
-            limits:
-              cpu: 100m
-              memory: 128Mi
-            requests:
-              cpu: 100m
-              memory: 128Mi
+          limits:
+            cpu: 100m
+            memory: 128Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
         readinessProbe:
           initialDelaySeconds: 0
           periodSeconds: 1
           timeoutSeconds: 1
-          failureThreshold:  40
+          failureThreshold: 40
           successThreshold: 1
           httpGet:
-            scheme: "HTTP"
+            scheme: HTTP
             port: 8000
         livenessProbe:
           initialDelaySeconds: 120
@@ -67,11 +74,10 @@ spec:
           failureThreshold: 3
           successThreshold: 1
           httpGet:
-            scheme: "HTTP"
+            scheme: HTTP
             port: 8000
       dnsPolicy: ClusterFirst
       restartPolicy: Always
-
       volumes:
       - name: nrf-volume
         projected:
